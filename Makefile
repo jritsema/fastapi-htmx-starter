@@ -40,3 +40,13 @@ start:
 	clear
 	@echo ""
 	@if [ -f .env ]; then export $$(grep -v '^#' .env | xargs) && python -u main.py; else python -u main.py; fi
+
+## up: start in docker compose
+.PHONY: up
+up:
+	docker compose up --build
+
+## down: stop in docker compose
+.PHONY: down
+down:
+	docker compose down
