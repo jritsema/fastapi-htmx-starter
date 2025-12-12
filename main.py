@@ -132,7 +132,14 @@ async def login(request: Request):
         return templates.TemplateResponse("error.html", context)
 
     try:
-        redirect_uri = request.url_for('auth_callback')
+        # Construct proper callback URL based on environment
+        if os.getenv("ENVIRONMENT") == "production":
+            # Use the base URL from the request but ensure HTTPS
+            base_url = str(request.base_url).replace("http://", "https://")
+            redirect_uri = f"{base_url.rstrip('/')}/auth/callback"
+        else:
+            redirect_uri = request.url_for('auth_callback')
+
         return await oauth.cognito.authorize_redirect(request, redirect_uri)
     except Exception as e:
         logging.error(f"OAuth login error: {e}")
@@ -190,7 +197,15 @@ async def logout(request: Request):
     # Optionally redirect to Cognito logout
     if COGNITO_DOMAIN and COGNITO_CLIENT_ID:
         logout_url = f"https://{COGNITO_DOMAIN}.auth.{COGNITO_REGION}.amazoncognito.com/logout"
-        logout_params = f"?client_id={COGNITO_CLIENT_ID}&logout_uri={request.base_url}"
+
+        # Construct proper base URL based on environment
+        if os.getenv("ENVIRONMENT") == "production":
+            # Use the base URL from the request but ensure HTTPS
+            base_url = str(request.base_url).replace("http://", "https://")
+        else:
+            base_url = str(request.base_url)
+
+        logout_params = f"?client_id={COGNITO_CLIENT_ID}&logout_uri={base_url}"
         return RedirectResponse(url=logout_url + logout_params, status_code=302)
 
     return RedirectResponse(url="/", status_code=302)
